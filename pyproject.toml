@@ -29,6 +29,7 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+pythonpath = ["."]  # 저장소 루트를 import 경로에 추가해 `src` 패키지를 찾게 한다
 
 [tool.coverage.run]
 branch = true
