@@ -20,22 +20,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # 포크 PR 은 시크릿이 전달되지 않으므로 건너뛴다.
-    # 시크릿 미등록 상태에서 실패로 표시되지 않도록 존재 여부도 함께 확인한다.
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      secrets.GEMINI_API_KEY != ''
+    # secrets 컨텍스트는 job 레벨 if 에서 쓸 수 없어, 존재 여부는 env 로 옮겨 스텝에서 확인한다.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       id-token: write
       issues: write
       pull-requests: write
+    env:
+      HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
     steps:
       - name: Checkout repository
+        if: env.HAS_GEMINI_KEY == 'true'
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Run Gemini pull request review
+        if: env.HAS_GEMINI_KEY == 'true'
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
