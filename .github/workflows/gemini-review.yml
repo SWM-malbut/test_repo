@@ -53,6 +53,11 @@ jobs:
               "model": {
                 "maxSessionTurns": 25
               },
+              "retry": {
+                "enabled": true,
+                "maxRetries": 1,
+                "maxDelayMs": 15000
+              },
               "mcpServers": {
                 "github": {
                   "command": "docker",
