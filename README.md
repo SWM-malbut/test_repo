@@ -14,7 +14,11 @@ Jira 프로젝트 키: `SWM25`
 |---|---|---|
 | 브랜치 | `<type>/SWM25-<번호>-<설명>` | `feature/SWM25-12-health-check` |
 | 커밋 | `<type>(SWM25-<번호>): <설명>` | `feat(SWM25-12): add health check endpoint` |
-| PR 제목 | `[SWM25-<번호>] <설명>` | `[SWM25-12] Add health check endpoint` |
+| PR 제목 | 커밋과 동일 형식 | `feat(SWM25-12): add health check endpoint` |
+
+PR 제목은 대괄호 형식 `[SWM25-<번호>] <설명>` 도 허용한다. 커밋이 하나인 PR은 GitHub 이 커밋 메시지를 제목으로 자동 채우므로, 그대로 두면 통과한다.
+
+브랜치와 PR 제목은 **같은 이슈 번호**를 가리켜야 한다. 다르면 CI 에서 실패한다.
 
 `<type>` 은 다음 중 하나를 사용한다.
 
