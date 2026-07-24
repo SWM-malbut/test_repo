@@ -1,0 +1,83 @@
+name: Gemini Review
+
+# AI 코드 리뷰 레이어. 조언용이며 머지를 차단하지 않는다.
+# 머지 차단은 ci.yml 과 pr-guard.yml 의 결정론적 게이트가 담당한다.
+#
+# 사전 준비: 저장소 Settings > Secrets and variables > Actions 에
+# GEMINI_API_KEY 를 등록해야 동작한다.
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Gemini review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 포크 PR 은 시크릿이 전달되지 않으므로 건너뛴다.
+    # 시크릿 미등록 상태에서 실패로 표시되지 않도록 존재 여부도 함께 확인한다.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      secrets.GEMINI_API_KEY != ''
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run Gemini pull request review
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ vars.GEMINI_MODEL }}
+          workflow_name: gemini-review
+          github_pr_number: ${{ github.event.pull_request.number }}
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 25
+              },
+              "mcpServers": {
+                "github": {
+                  "command": "docker",
+                  "args": [
+                    "run",
+                    "-i",
+                    "--rm",
+                    "-e",
+                    "GITHUB_PERSONAL_ACCESS_TOKEN",
+                    "ghcr.io/github/github-mcp-server:v0.27.0"
+                  ],
+                  "includeTools": [
+                    "add_comment_to_pending_review",
+                    "pull_request_read",
+                    "pull_request_review_write"
+                  ],
+                  "env": {
+                    "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+                  }
+                }
+              },
+              "tools": {
+                "core": []
+              }
+            }
+          extensions: |
+            [
+              "https://github.com/gemini-cli-extensions/code-review"
+            ]
+          prompt: "/pr-code-review"
