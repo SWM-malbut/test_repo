@@ -1,0 +1,39 @@
+[project]
+name = "test-repo"
+version = "0.1.0"
+description = "형상 관리 파이프라인 검증용 저장소"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "S",   # flake8-bandit (보안)
+]
+ignore = [
+    "E501",  # line-too-long. formatter 가 처리한다
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # 테스트에서 assert 허용
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 0  # 코드가 쌓이면 80 으로 올린다

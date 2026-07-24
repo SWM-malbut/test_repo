@@ -1,0 +1,66 @@
+name: PR Guard
+
+# Jira 추적성 게이트. 브랜치명과 PR 제목에 SWM25 이슈 키가 없으면 머지를 막는다.
+# 이 검사가 통과해야 Jira 개발 패널에 브랜치와 PR이 자동으로 연결된다.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+env:
+  JIRA_PROJECT_KEY: SWM25
+
+jobs:
+  jira-key:
+    name: Jira key check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          PATTERN="^(feat|feature|fix|refactor|docs|test|chore|perf|ci)/${JIRA_PROJECT_KEY}-[0-9]+-[A-Za-z0-9._-]+$"
+          if printf '%s' "$BRANCH" | grep -Eq "$PATTERN"; then
+            echo "OK: $BRANCH"
+          else
+            echo "::error::branch name does not match the required format"
+            echo "  actual   : $BRANCH"
+            echo "  expected : <type>/${JIRA_PROJECT_KEY}-<number>-<description>"
+            echo "  example  : feature/${JIRA_PROJECT_KEY}-12-health-check"
+            echo "  types    : feat, feature, fix, refactor, docs, test, chore, perf, ci"
+            exit 1
+          fi
+
+      - name: Validate PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          PATTERN="^\[${JIRA_PROJECT_KEY}-[0-9]+\] .+"
+          if printf '%s' "$TITLE" | grep -Eq "$PATTERN"; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::PR title does not match the required format"
+            echo "  actual   : $TITLE"
+            echo "  expected : [${JIRA_PROJECT_KEY}-<number>] <description>"
+            echo "  example  : [${JIRA_PROJECT_KEY}-12] Add health check endpoint"
+            exit 1
+          fi
+
+      - name: Check branch and title reference the same issue
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          BRANCH_ISSUE=$(printf '%s' "$BRANCH" | grep -oE "${JIRA_PROJECT_KEY}-[0-9]+" | head -1)
+          TITLE_ISSUE=$(printf '%s' "$TITLE" | grep -oE "${JIRA_PROJECT_KEY}-[0-9]+" | head -1)
+          if [ "$BRANCH_ISSUE" = "$TITLE_ISSUE" ]; then
+            echo "OK: both reference $BRANCH_ISSUE"
+          else
+            echo "::error::branch and PR title reference different issues"
+            echo "  branch : $BRANCH_ISSUE"
+            echo "  title  : $TITLE_ISSUE"
+            exit 1
+          fi
